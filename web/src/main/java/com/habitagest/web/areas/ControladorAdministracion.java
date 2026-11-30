@@ -132,7 +132,33 @@ public class ControladorAdministracion extends ControladorBase {
     @PostMapping("/administracion/copropiedad/torres/editar")
     public String renombrarTorre(@RequestParam String id, @RequestParam String nombre, RedirectAttributes redireccion) {
         return hacer(redireccion, "/administracion/copropiedad", "Torre corregida.",
-                () -> api.post("/copropiedad/torres/" + id + "/edicion", Map.of("nombre", limpio(nombre))));
+                () -> {
+                    api.post("/copropiedad/torres/" + id + "/edicion", Map.of("nombre", limpio(nombre)));
+                    sincronizarNombresDeApartamento();
+                });
+    }
+
+    /**
+     * Cada usuario guarda el texto de su apartamento ("Torre 1 · Apto 102") para el menú y las listas. Al corregir una torre o un
+     * apartamento, ese texto se actualiza con el nombre vigente para que no quede el anterior.
+     */
+    private void sincronizarNombresDeApartamento() {
+        try {
+            Map<String, String> nombres = new java.util.HashMap<>();
+            for (JsonNode apartamento : api.get("/copropiedad/apartamentos")) {
+                nombres.put(t(apartamento, "id"), nombreApartamento(apartamento));
+            }
+            for (Usuario persona : usuarios.findAll()) {
+                String id = persona.getApartamentoId();
+                String vigente = id == null ? null : nombres.get(id);
+                if (vigente != null && !vigente.equals(persona.getApartamentoNombre())) {
+                    persona.setApartamentoNombre(vigente);
+                    usuarios.save(persona);
+                }
+            }
+        } catch (RuntimeException error) {
+            // la corrección ya se hizo; si no se pudo refrescar el texto, el nombre se actualiza en la siguiente corrección
+        }
     }
 
     @PostMapping("/administracion/copropiedad/torres/eliminar")
@@ -145,8 +171,11 @@ public class ControladorAdministracion extends ControladorBase {
     public String editarApartamento(@RequestParam String id, @RequestParam String numero,
             @RequestParam String coeficiente, RedirectAttributes redireccion) {
         return hacer(redireccion, "/administracion/copropiedad", "Apartamento corregido.",
-                () -> api.post("/copropiedad/apartamentos/" + id + "/edicion",
-                        Map.of("numero", limpio(numero), "coeficiente", decimal(coeficiente))));
+                () -> {
+                    api.post("/copropiedad/apartamentos/" + id + "/edicion",
+                            Map.of("numero", limpio(numero), "coeficiente", decimal(coeficiente)));
+                    sincronizarNombresDeApartamento();
+                });
     }
 
     @PostMapping("/administracion/copropiedad/apartamentos/eliminar")
