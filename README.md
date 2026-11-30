@@ -89,7 +89,6 @@ Primero se escribió la especificación (45 requisitos EARS, 47 criterios de ace
 
 | Rol en Scrum | Persona |
 |---|---|
-| Product Owner (docente) | Julian Barney Jaimes Rincón |
 | Scrum Master y Developer | Felix José Navarro Ortiz |
 | Developer | Angel Daniel Moreno Lazcano |
 | Developer | Estiven Alexander Rodríguez Pérez |
