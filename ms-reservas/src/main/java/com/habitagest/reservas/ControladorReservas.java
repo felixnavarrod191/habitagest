@@ -28,6 +28,16 @@ public class ControladorReservas {
         return servicio.crearZona(cuerpo.nombre(), cuerpo.horaInicio(), cuerpo.horaFin());
     }
 
+    @PostMapping("/zonas/{id}/edicion")
+    public Zona editarZona(@PathVariable String id, @Valid @RequestBody ZonaNueva cuerpo) {
+        return servicio.editarZona(id, cuerpo.nombre(), cuerpo.horaInicio(), cuerpo.horaFin());
+    }
+
+    @PostMapping("/zonas/{id}/eliminacion")
+    public void eliminarZona(@PathVariable String id) {
+        servicio.eliminarZona(id);
+    }
+
     @GetMapping("/zonas")
     public List<Zona> zonas() {
         return servicio.listarZonas();

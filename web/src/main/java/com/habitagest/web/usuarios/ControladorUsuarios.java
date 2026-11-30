@@ -5,6 +5,7 @@ import com.habitagest.web.api.ClienteApi;
 import com.habitagest.web.api.ErrorDelServicio;
 import com.habitagest.web.pantallas.Pantallas;
 import com.habitagest.web.seguridad.Rol;
+import java.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -134,6 +135,10 @@ public class ControladorUsuarios {
             avisos.addFlashAttribute("error", "Ya existe un usuario con ese nombre.");
             return LISTA;
         }
+        if (!documento.isBlank() && repositorio.existsByDocumento(documento.trim())) {
+            avisos.addFlashAttribute("error", "Ya existe un usuario con ese documento.");
+            return LISTA;
+        }
         Usuario nuevo = new Usuario(nombre, codificador.encode(contrasena), rol, true);
         if (tieneApartamento(rol)) {
             String error = vincular(nuevo, apartamentoId, nombreCompleto, documento);
@@ -176,7 +181,9 @@ public class ControladorUsuarios {
             avisos.addFlashAttribute("error", "El usuario " + usuario + " ya tiene apartamento.");
         } else {
             Usuario persona = encontrado.get();
-            String error = vincular(persona, apartamentoId, nombreCompleto, documento);
+            String error = !documento.isBlank() && repositorio.existsByDocumento(documento.trim())
+                    ? "Ya existe un usuario con ese documento."
+                    : vincular(persona, apartamentoId, nombreCompleto, documento);
             if (error != null) {
                 avisos.addFlashAttribute("error", error);
             } else {
@@ -201,6 +208,9 @@ public class ControladorUsuarios {
             avisos.addFlashAttribute("error", "El nombre y el documento de un propietario o residente se registran al asignarle su apartamento.");
         } else if (nombreCompleto.isBlank() || documento.isBlank()) {
             avisos.addFlashAttribute("error", "El nombre completo y el documento son obligatorios.");
+        } else if (repositorio.existsByDocumento(documento.trim())
+                && !documento.trim().equals(encontrado.get().getDocumento())) {
+            avisos.addFlashAttribute("error", "Ya existe un usuario con ese documento.");
         } else {
             Usuario persona = encontrado.get();
             persona.setNombreCompleto(nombreCompleto.trim());
@@ -211,12 +221,29 @@ public class ControladorUsuarios {
         return LISTA;
     }
 
+    /**
+     * Activa o desactiva a un usuario. Quien administra el sistema no puede desactivarse a sí mismo ni dejar al
+     * sistema sin ningún administrador activo.
+     */
     @PostMapping("/{id}/estado")
-    public String cambiarEstado(@PathVariable String id) {
-        repositorio.findById(id).ifPresent(usuario -> {
-            usuario.setActivo(!usuario.isActivo());
-            repositorio.save(usuario);
-        });
+    public String cambiarEstado(@PathVariable String id, Principal quien, RedirectAttributes avisos) {
+        Optional<Usuario> encontrado = repositorio.findById(id);
+        if (encontrado.isEmpty()) {
+            return LISTA;
+        }
+        Usuario usuario = encontrado.get();
+        if (usuario.isActivo() && usuario.getRol() == Rol.ADMIN_SISTEMA) {
+            if (quien != null && usuario.getUsuario().equals(quien.getName())) {
+                avisos.addFlashAttribute("error", "No puedes desactivar tu propio usuario.");
+                return LISTA;
+            }
+            if (repositorio.countByRolAndActivo(Rol.ADMIN_SISTEMA, true) <= 1) {
+                avisos.addFlashAttribute("error", "No se puede desactivar al último administrador del sistema.");
+                return LISTA;
+            }
+        }
+        usuario.setActivo(!usuario.isActivo());
+        repositorio.save(usuario);
         return LISTA;
     }
 }

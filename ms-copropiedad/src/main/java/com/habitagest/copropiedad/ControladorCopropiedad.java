@@ -32,6 +32,26 @@ public class ControladorCopropiedad {
         return servicio.crearTorre(cuerpo.nombre());
     }
 
+    @PostMapping("/torres/{id}/edicion")
+    public Torre renombrarTorre(@PathVariable String id, @Valid @RequestBody TorreNueva cuerpo) {
+        return servicio.renombrarTorre(id, cuerpo.nombre());
+    }
+
+    @PostMapping("/torres/{id}/eliminacion")
+    public void eliminarTorre(@PathVariable String id) {
+        servicio.eliminarTorre(id);
+    }
+
+    @PostMapping("/apartamentos/{id}/edicion")
+    public Apartamento editarApartamento(@PathVariable String id, @Valid @RequestBody ApartamentoEdicion cuerpo) {
+        return servicio.editarApartamento(id, cuerpo.numero(), cuerpo.coeficiente());
+    }
+
+    @PostMapping("/apartamentos/{id}/eliminacion")
+    public void eliminarApartamento(@PathVariable String id) {
+        servicio.eliminarApartamento(id);
+    }
+
     @GetMapping("/apartamentos")
     public List<Apartamento> apartamentos(@RequestParam(required = false) String torre) {
         return servicio.listarApartamentos(torre);

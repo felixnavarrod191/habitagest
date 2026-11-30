@@ -40,6 +40,19 @@ public class ServicioObservaciones {
         return observaciones.save(new Observacion(sobre, cuerpo, usuario.trim(), LocalDateTime.now(reloj)));
     }
 
+    /** Elimina una observación: solo la puede eliminar quien la dejó (el revisor fiscal), por si se equivocó al escribirla. */
+    public void eliminar(String id, String usuario, String rol) {
+        if (rol == null || !ROL_REVISOR_FISCAL.equalsIgnoreCase(rol.trim())) {
+            throw ErrorDeNegocio.sinPermiso("Solo el revisor fiscal puede eliminar sus observaciones.");
+        }
+        Observacion observacion = observaciones.findById(id)
+                .orElseThrow(() -> ErrorDeNegocio.noEncontrado("No existe la observación " + id + "."));
+        if (usuario == null || !usuario.trim().equals(observacion.getAutor())) {
+            throw ErrorDeNegocio.sinPermiso("Solo puedes eliminar las observaciones que tú dejaste.");
+        }
+        observaciones.delete(observacion);
+    }
+
     /** Las observaciones, de la más reciente a la más antigua; solo para los roles que las consultan. */
     public List<Observacion> listar(String rol) {
         if (rol == null || !ROLES_QUE_CONSULTAN.contains(rol.trim().toUpperCase())) {

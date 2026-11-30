@@ -27,6 +27,11 @@ public final class Pantallas {
         return new Campo(nombre, etiqueta, "number", "", List.of());
     }
 
+    /** Valor en pesos: solo dígitos, sin puntos ni comas (el navegador no deja escribirlos). */
+    public static Campo dinero(String nombre, String etiqueta) {
+        return new Campo(nombre, etiqueta, "dinero", "", List.of());
+    }
+
     public static Campo fecha(String nombre, String etiqueta, String valor) {
         return new Campo(nombre, etiqueta, "date", valor, List.of());
     }
@@ -133,8 +138,20 @@ public final class Pantallas {
         return limpio.length() > 16 ? limpio.substring(0, 16) : limpio;
     }
 
-    /** Convierte un texto escrito por el usuario (acepta coma decimal) en número. */
+    /**
+     * Convierte un texto escrito por el usuario en un valor en pesos. Acepta la coma decimal y el punto de miles:
+     * "800.000" y "1.250.000,50" se leen como 800000 y 1250000,5.
+     */
     public static double numero(String texto) {
+        String limpio = texto == null ? "" : texto.trim().replace(" ", "");
+        if (limpio.matches("\\d{1,3}(\\.\\d{3})+(,\\d+)?")) {
+            limpio = limpio.replace(".", "");
+        }
+        return decimal(limpio);
+    }
+
+    /** Convierte un texto con decimales (coma o punto) en número, sin tratar el punto como separador de miles. */
+    public static double decimal(String texto) {
         try {
             return Double.parseDouble(texto == null ? "" : texto.trim().replace(',', '.'));
         } catch (NumberFormatException error) {

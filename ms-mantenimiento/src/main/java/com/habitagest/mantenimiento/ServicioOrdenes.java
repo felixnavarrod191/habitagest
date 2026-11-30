@@ -74,6 +74,16 @@ public class ServicioOrdenes {
         return mover(orden, Orden.COMPLETADA, usuario);
     }
 
+    /** Una orden Solicitada o Aprobada que ya no se hará (o se creó por error) se cancela; la Completada no. */
+    public Orden cancelar(String id, String usuario) {
+        Orden orden = consultar(id);
+        if (!Orden.SOLICITADA.equals(orden.getEstado()) && !Orden.APROBADA.equals(orden.getEstado())) {
+            throw ErrorDeNegocio.reglaDeNegocio("La orden está " + orden.getEstado()
+                    + " y solo se cancela una orden Solicitada o Aprobada.");
+        }
+        return mover(orden, Orden.CANCELADA, usuario);
+    }
+
     public Orden consultar(String id) {
         return ordenes.findById(id).orElseThrow(() -> ErrorDeNegocio.noEncontrado("No existe la orden " + id + "."));
     }

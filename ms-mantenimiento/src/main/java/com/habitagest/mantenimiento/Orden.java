@@ -14,6 +14,7 @@ public class Orden {
     public static final String APROBADA = "APROBADA";
     public static final String EN_EJECUCION = "EN_EJECUCION";
     public static final String COMPLETADA = "COMPLETADA";
+    public static final String CANCELADA = "CANCELADA";
 
     @Id
     private String id;

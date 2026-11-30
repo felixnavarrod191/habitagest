@@ -214,6 +214,56 @@ paths:
                   $ref: '#/components/schemas/Comunicado'
         '403':
           $ref: '#/components/responses/E403'
+  /comunicados/{id}/edicion:
+    post:
+      tags:
+      - Comunicados
+      summary: Corregir un comunicado
+      x-requisitos: ''
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Operación exitosa
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /comunicados/{id}/eliminacion:
+    post:
+      tags:
+      - Comunicados
+      summary: Eliminar un comunicado
+      x-requisitos: ''
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Operación exitosa
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
 components:
   responses:
     E400:

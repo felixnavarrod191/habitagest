@@ -46,6 +46,12 @@ public class ControladorOrdenes {
         return servicio.aprobar(id, cuerpo.aprobadoPor(), usuario);
     }
 
+    @PostMapping("/ordenes/{id}/cancelacion")
+    public Orden cancelar(@PathVariable String id,
+            @RequestHeader(value = "X-Usuario", defaultValue = "sistema") String usuario) {
+        return servicio.cancelar(id, usuario);
+    }
+
     @PostMapping("/ordenes/{id}/ejecucion")
     public Orden ejecutar(@PathVariable String id, @Valid @RequestBody Ejecucion cuerpo,
             @RequestHeader(value = "X-Usuario", defaultValue = "sistema") String usuario) {

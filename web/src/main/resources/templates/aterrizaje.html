@@ -51,6 +51,7 @@
                     <p class="text-muted small mb-4">Usa el usuario que te creó la administración del conjunto.</p>
                     <div class="alert alert-danger" th:if="${param.error}">Usuario o contraseña incorrectos.</div>
                     <div class="alert alert-success" th:if="${param.salio}">Cerraste la sesión.</div>
+                    <div class="alert alert-danger" th:if="${param.desactivado != null or param.inactivo != null}">Usuario desactivado. Si se trata de un error, contacta al administrador.</div>
                     <form th:action="@{/login}" method="post">
                         <label class="form-label" for="username">Usuario</label>
                         <input class="form-control mb-3" type="text" id="username" name="username" required autofocus>

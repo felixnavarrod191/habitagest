@@ -8,4 +8,8 @@ public interface UsuarioRepository extends MongoRepository<Usuario, String> {
     Optional<Usuario> findByUsuario(String usuario);
 
     boolean existsByUsuario(String usuario);
+
+    boolean existsByDocumento(String documento);
+
+    long countByRolAndActivo(com.habitagest.web.seguridad.Rol rol, boolean activo);
 }

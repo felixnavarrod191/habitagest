@@ -34,6 +34,75 @@ public class ServicioCopropiedad {
         return torres.save(new Torre(limpio));
     }
 
+    /** Corrige el nombre de una torre; los apartamentos de esa torre pasan al nombre nuevo. */
+    public Torre renombrarTorre(String id, String nombre) {
+        Torre torre = torres.findById(id).orElseThrow(() -> ErrorDeNegocio.noEncontrado("No existe la torre " + id + "."));
+        String limpio = nombre == null ? "" : nombre.trim();
+        if (limpio.isEmpty()) {
+            throw ErrorDeNegocio.solicitudInvalida("El nombre de la torre es obligatorio.");
+        }
+        if (!limpio.equals(torre.getNombre()) && torres.existsByNombre(limpio)) {
+            throw ErrorDeNegocio.reglaDeNegocio("Ya existe la torre " + limpio + ".");
+        }
+        String anterior = torre.getNombre();
+        torre.setNombre(limpio);
+        torres.save(torre);
+        for (Apartamento apartamento : apartamentos.findByTorre(anterior)) {
+            apartamento.setTorre(limpio);
+            apartamentos.save(apartamento);
+        }
+        return torre;
+    }
+
+    /** Elimina una torre creada por error; no se puede si ya tiene apartamentos. */
+    public void eliminarTorre(String id) {
+        Torre torre = torres.findById(id).orElseThrow(() -> ErrorDeNegocio.noEncontrado("No existe la torre " + id + "."));
+        if (!apartamentos.findByTorre(torre.getNombre()).isEmpty()) {
+            throw ErrorDeNegocio.reglaDeNegocio("La torre tiene apartamentos: elimínalos antes de eliminarla.");
+        }
+        torres.delete(torre);
+    }
+
+    /** Corrige el número y el coeficiente de un apartamento con las mismas reglas que al crearlo. */
+    public Apartamento editarApartamento(String id, String numero, double coeficiente) {
+        Apartamento apartamento = obtenerApartamento(id);
+        String nuevoNumero = numero == null ? "" : numero.trim();
+        if (nuevoNumero.isEmpty()) {
+            throw ErrorDeNegocio.solicitudInvalida("El número del apartamento es obligatorio.");
+        }
+        if (coeficiente <= 0 || coeficiente > 100) {
+            throw ErrorDeNegocio.solicitudInvalida("El coeficiente debe ser mayor que 0 y no superar 100 %.");
+        }
+        boolean repetido = apartamentos.findByTorre(apartamento.getTorre()).stream()
+                .anyMatch(otro -> !otro.getId().equals(id) && nuevoNumero.equals(otro.getNumero()));
+        if (repetido) {
+            throw ErrorDeNegocio.reglaDeNegocio(
+                    "Ya existe el apartamento " + nuevoNumero + " en la torre " + apartamento.getTorre() + ".");
+        }
+        BigDecimal suma = BigDecimal.valueOf(coeficiente);
+        for (Apartamento otro : apartamentos.findAll()) {
+            if (!otro.getId().equals(id)) {
+                suma = suma.add(BigDecimal.valueOf(otro.getCoeficiente()));
+            }
+        }
+        if (suma.compareTo(CIEN) > 0) {
+            throw ErrorDeNegocio.reglaDeNegocio("La suma de los coeficientes sería "
+                    + suma.stripTrailingZeros().toPlainString() + " %, que supera el 100 %.");
+        }
+        apartamento.setNumero(nuevoNumero);
+        apartamento.setCoeficiente(coeficiente);
+        return apartamentos.save(apartamento);
+    }
+
+    /** Elimina un apartamento creado por error; no se puede si tiene propietario o residentes. */
+    public void eliminarApartamento(String id) {
+        Apartamento apartamento = obtenerApartamento(id);
+        if (propietarios.existsByApartamentoId(id) || !residentes.findByApartamentoId(id).isEmpty()) {
+            throw ErrorDeNegocio.reglaDeNegocio("El apartamento tiene propietario o residentes: no se puede eliminar.");
+        }
+        apartamentos.delete(apartamento);
+    }
+
     public List<Torre> listarTorres() {
         return torres.findAll();
     }

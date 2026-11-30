@@ -21,7 +21,9 @@ public class InterceptorSoloLectura implements HandlerInterceptor, WebMvcConfigu
     public boolean preHandle(HttpServletRequest peticion, HttpServletResponse respuesta, Object manejador) {
         String metodo = peticion.getMethod();
         boolean esLectura = "GET".equals(metodo) || "HEAD".equals(metodo) || "OPTIONS".equals(metodo);
-        boolean dejaObservacion = "POST".equals(metodo) && "/observaciones".equals(peticion.getRequestURI());
+        String ruta = peticion.getRequestURI();
+        boolean dejaObservacion = "POST".equals(metodo)
+                && ("/observaciones".equals(ruta) || ruta.matches("/observaciones/[^/]+/eliminacion"));
         if (ROL_REVISOR_FISCAL.equalsIgnoreCase(peticion.getHeader("X-Rol")) && !esLectura && !dejaObservacion) {
             throw ErrorDeNegocio.sinPermiso("El revisor fiscal solo puede consultar.");
         }

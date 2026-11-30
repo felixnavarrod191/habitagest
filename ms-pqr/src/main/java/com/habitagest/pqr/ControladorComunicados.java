@@ -1,5 +1,7 @@
 package com.habitagest.pqr;
 
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.PathVariable;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -21,8 +23,19 @@ public class ControladorComunicados {
 
     @PostMapping("/comunicados")
     @ResponseStatus(HttpStatus.CREATED)
-    public Comunicado publicar(@Valid @RequestBody ComunicadoNuevo cuerpo) {
-        return servicio.publicar(cuerpo.titulo(), cuerpo.texto(), cuerpo.vigenteHasta());
+    public Comunicado publicar(@Valid @RequestBody ComunicadoNuevo cuerpo,
+            @RequestHeader(value = "X-Usuario", defaultValue = "sistema") String usuario) {
+        return servicio.publicar(cuerpo.titulo(), cuerpo.texto(), cuerpo.vigenteHasta(), usuario);
+    }
+
+    @PostMapping("/comunicados/{id}/edicion")
+    public Comunicado editar(@PathVariable String id, @Valid @RequestBody ComunicadoNuevo cuerpo) {
+        return servicio.editar(id, cuerpo.titulo(), cuerpo.texto(), cuerpo.vigenteHasta());
+    }
+
+    @PostMapping("/comunicados/{id}/eliminacion")
+    public void eliminar(@PathVariable String id) {
+        servicio.eliminar(id);
     }
 
     @GetMapping("/comunicados")

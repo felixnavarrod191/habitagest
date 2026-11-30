@@ -1,5 +1,6 @@
 package com.habitagest.finanzas;
 
+import org.springframework.web.bind.annotation.PathVariable;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,13 @@ public class ControladorObservaciones {
             @RequestHeader(value = "X-Usuario", required = false) String usuario,
             @RequestHeader(value = "X-Rol", required = false) String rol) {
         return servicio.dejar(cuerpo.referencia(), cuerpo.texto(), usuario, rol);
+    }
+
+    @PostMapping("/observaciones/{id}/eliminacion")
+    public void eliminar(@PathVariable String id,
+            @RequestHeader(value = "X-Usuario", required = false) String usuario,
+            @RequestHeader(value = "X-Rol", required = false) String rol) {
+        servicio.eliminar(id, usuario, rol);
     }
 
     @GetMapping("/observaciones")

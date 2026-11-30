@@ -37,7 +37,11 @@
                     </select>
                     <textarea class="form-control" rows="3" th:if="${c.tipo() == 'textarea'}" th:name="${c.nombre()}"
                               th:text="${c.valor()}" required></textarea>
-                    <input class="form-control" step="any" th:if="${c.tipo() != 'select' and c.tipo() != 'textarea'}"
+                    <input class="form-control" type="text" inputmode="numeric" autocomplete="off"
+                           oninput="this.value=this.value.replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.')"
+                           th:if="${c.tipo() == 'dinero'}" th:name="${c.nombre()}" th:value="${c.valor()}"
+                           th:required="${!#strings.contains(c.etiqueta(), 'opcional')}">
+                    <input class="form-control" step="any" onwheel="this.blur()" th:if="${c.tipo() != 'select' and c.tipo() != 'textarea' and c.tipo() != 'dinero'}"
                            th:type="${c.tipo()}" th:name="${c.nombre()}" th:value="${c.valor()}"
                            th:required="${!#strings.contains(c.etiqueta(), 'opcional')}">
                 </div>

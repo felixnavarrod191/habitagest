@@ -177,9 +177,32 @@ public class ControladorResidentes extends ControladorBase {
     }
 
     @PostMapping("/" + AREAS + "/reservas/cancelar")
-    public String cancelarReserva(@PathVariable String area, @RequestParam String reservaId,
-            RedirectAttributes redireccion) {
-        return hacer(redireccion, "/" + area + "/reservas", "Reserva cancelada.",
+    public String cancelarReserva(@PathVariable String area, @RequestParam String reservaId, HttpSession sesion,
+            Principal persona, RedirectAttributes redireccion) {
+        String destino = "/" + area + "/reservas";
+        String apartamento = miApartamento(persona, sesion);
+        if (apartamento.isEmpty()) {
+            return rechazarSinApartamento(redireccion, destino);
+        }
+        boolean esMia = false;
+        try {
+            JsonNode lista = api.get("/reservas/reservas?apartamentoId=" + ClienteApi.codificar(apartamento));
+            if (lista != null && lista.isArray()) {
+                for (JsonNode reserva : lista) {
+                    if (reservaId.equals(reserva.path("id").asText(""))) {
+                        esMia = true;
+                    }
+                }
+            }
+        } catch (ErrorDelServicio error) {
+            redireccion.addFlashAttribute("error", error.getMessage());
+            return "redirect:" + destino;
+        }
+        if (!esMia) {
+            redireccion.addFlashAttribute("error", "Solo puedes cancelar las reservas de tu apartamento.");
+            return "redirect:" + destino;
+        }
+        return hacer(redireccion, destino, "Reserva cancelada.",
                 () -> api.post("/reservas/reservas/" + reservaId + "/cancelaciones", Map.of("solicitante", "RESIDENTE")));
     }
 

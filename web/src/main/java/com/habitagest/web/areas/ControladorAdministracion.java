@@ -1,5 +1,7 @@
 package com.habitagest.web.areas;
 
+import static com.habitagest.web.pantallas.Pantallas.decimal;
+import static com.habitagest.web.pantallas.Pantallas.dinero;
 import static com.habitagest.web.pantallas.Pantallas.accion;
 import static com.habitagest.web.pantallas.Pantallas.area;
 import static com.habitagest.web.pantallas.Pantallas.celdas;
@@ -66,13 +68,21 @@ public class ControladorAdministracion extends ControladorBase {
         List<JsonNode> torres = carga.lista("/copropiedad/torres");
         List<JsonNode> apartamentos = carga.lista("/copropiedad/apartamentos");
         List<Opcion> opcionesTorres = new ArrayList<>();
-        torres.forEach(torre -> opcionesTorres.add(new Opcion(t(torre, "nombre"), nombreTorre(t(torre, "nombre")))));
+        List<Opcion> torresPorId = new ArrayList<>();
+        List<Fila> filasTorres = new ArrayList<>();
+        for (JsonNode torre : torres) {
+            opcionesTorres.add(new Opcion(t(torre, "nombre"), nombreTorre(t(torre, "nombre"))));
+            torresPorId.add(new Opcion(t(torre, "id"), nombreTorre(t(torre, "nombre"))));
+            filasTorres.add(fila(celdas(nombreTorre(t(torre, "nombre"))),
+                    accion("/administracion/copropiedad/torres/eliminar", "Eliminar", "id", t(torre, "id"))));
+        }
         List<Fila> filas = new ArrayList<>();
         double suma = 0;
         for (JsonNode apartamento : apartamentos) {
             suma += d(apartamento, "coeficiente");
             filas.add(fila(celdas(t(apartamento, "torre"), t(apartamento, "numero"),
-                    String.format("%.2f %%", d(apartamento, "coeficiente")))));
+                    String.format("%.2f %%", d(apartamento, "coeficiente"))),
+                    accion("/administracion/copropiedad/apartamentos/eliminar", "Eliminar", "id", t(apartamento, "id"))));
         }
         List<Fila> habitantes = new ArrayList<>();
         for (Usuario persona : usuarios.findAll()) {
@@ -90,8 +100,16 @@ public class ControladorAdministracion extends ControladorBase {
                                 texto("nombre", "Nombre de la torre")),
                         post("Crear apartamento", "/administracion/copropiedad/apartamentos", "Crear apartamento",
                                 seleccion("torre", "Torre", opcionesTorres), texto("numero", "Número"),
-                                numero("coeficiente", "Coeficiente (%)"))),
-                List.of(tabla("Apartamentos (suma de coeficientes " + String.format("%.2f", suma) + " % de 100 %)",
+                                numero("coeficiente", "Coeficiente (%)")),
+                        post("Corregir el nombre de una torre", "/administracion/copropiedad/torres/editar", "Guardar nombre",
+                                seleccion("id", "Torre", torresPorId), texto("nombre", "Nombre nuevo")),
+                        post("Corregir un apartamento", "/administracion/copropiedad/apartamentos/editar",
+                                "Guardar apartamento",
+                                seleccion("id", "Apartamento", opcionesDeApartamentos(apartamentos)),
+                                texto("numero", "Número nuevo"), numero("coeficiente", "Coeficiente nuevo (%)"))),
+                List.of(tabla("Torres (se elimina solo una torre sin apartamentos)", "Todavía no hay torres.",
+                                columnas("Torre"), filasTorres),
+                        tabla("Apartamentos (suma de coeficientes " + String.format("%.2f", suma) + " % de 100 %)",
                                 "Todavía no hay apartamentos.", columnas("Torre", "Número", "Coeficiente"), filas),
                         tabla("Propietarios y residentes", "Todavía no hay propietarios ni residentes con apartamento.",
                                 columnas("Nombre", "Documento", "Rol", "Usuario", "Apartamento"), habitantes)));
@@ -108,7 +126,33 @@ public class ControladorAdministracion extends ControladorBase {
             @RequestParam String coeficiente, RedirectAttributes redireccion) {
         return hacer(redireccion, "/administracion/copropiedad", "Apartamento creado.",
                 () -> api.post("/copropiedad/apartamentos", Map.of("torre", limpio(torre), "numero", limpio(numero),
-                        "coeficiente", numero(coeficiente))));
+                        "coeficiente", decimal(coeficiente))));
+    }
+
+    @PostMapping("/administracion/copropiedad/torres/editar")
+    public String renombrarTorre(@RequestParam String id, @RequestParam String nombre, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/copropiedad", "Torre corregida.",
+                () -> api.post("/copropiedad/torres/" + id + "/edicion", Map.of("nombre", limpio(nombre))));
+    }
+
+    @PostMapping("/administracion/copropiedad/torres/eliminar")
+    public String eliminarTorre(@RequestParam String id, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/copropiedad", "Torre eliminada.",
+                () -> api.post("/copropiedad/torres/" + id + "/eliminacion", Map.of()));
+    }
+
+    @PostMapping("/administracion/copropiedad/apartamentos/editar")
+    public String editarApartamento(@RequestParam String id, @RequestParam String numero,
+            @RequestParam String coeficiente, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/copropiedad", "Apartamento corregido.",
+                () -> api.post("/copropiedad/apartamentos/" + id + "/edicion",
+                        Map.of("numero", limpio(numero), "coeficiente", decimal(coeficiente))));
+    }
+
+    @PostMapping("/administracion/copropiedad/apartamentos/eliminar")
+    public String eliminarApartamento(@RequestParam String id, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/copropiedad", "Apartamento eliminado.",
+                () -> api.post("/copropiedad/apartamentos/" + id + "/eliminacion", Map.of()));
     }
 
     // ================= Cuotas y cartera (HU-06 a HU-12) =================
@@ -121,7 +165,7 @@ public class ControladorAdministracion extends ControladorBase {
         return mostrar(modelo, ROL, "/administracion/finanzas", "Cuotas y cartera",
                 "Presupuesto mensual, cuotas por coeficiente, mora y cartera.", carga,
                 List.of(post("Guardar presupuesto del mes", "/administracion/finanzas/presupuestos", "Guardar",
-                                mes("mes", "Mes"), numero("valor", "Valor del presupuesto ($)")),
+                                mes("mes", "Mes"), dinero("valor", "Valor del presupuesto ($)")),
                         post("Generar las cuotas del mes", "/administracion/finanzas/cuotas", "Generar cuotas",
                                 mes("mes", "Mes")),
                         post("Aplicar la mora a las cuotas vencidas", "/administracion/finanzas/mora", "Aplicar mora")),
@@ -143,8 +187,26 @@ public class ControladorAdministracion extends ControladorBase {
 
     @PostMapping("/administracion/finanzas/mora")
     public String aplicarMora(RedirectAttributes redireccion) {
-        return hacer(redireccion, "/administracion/finanzas", "Mora aplicada a las cuotas vencidas.",
-                () -> api.post("/finanzas/mora/aplicaciones", Map.of()));
+        return aplicarMora(redireccion, "/administracion/finanzas");
+    }
+
+    @GetMapping("/administracion/estado-de-cuenta")
+    public String estadoDeCuenta(@RequestParam(required = false) String apartamentoId, Model modelo) {
+        Carga carga = carga();
+        List<JsonNode> apartamentos = carga.lista("/copropiedad/apartamentos");
+        List<com.habitagest.web.pantallas.Tabla> tablas = new ArrayList<>();
+        if (apartamentoId != null && !apartamentoId.isBlank()) {
+            JsonNode estado = carga.objeto("/finanzas/estado-de-cuenta/" + ClienteApi.codificar(apartamentoId));
+            if (estado != null) {
+                tablas.addAll(PantallasFinanzas.estadoDeCuenta(estado, apartamentos));
+            }
+        }
+        return mostrar(modelo, ROL, "/administracion/estado-de-cuenta", "Estado de cuenta",
+                "Cuotas, pagos, saldo y mora de cada apartamento.", carga,
+                List.of(com.habitagest.web.pantallas.Pantallas.consulta("Elegir un apartamento",
+                        "/administracion/estado-de-cuenta", "Consultar",
+                        seleccion("apartamentoId", "Apartamento", opcionesDeApartamentos(apartamentos)))),
+                tablas);
     }
 
     // ================= Reservas (HU-13 a HU-16) =================
@@ -155,8 +217,12 @@ public class ControladorAdministracion extends ControladorBase {
         List<JsonNode> apartamentos = carga.lista("/copropiedad/apartamentos");
         List<JsonNode> reservas = carga.lista("/reservas/reservas");
         List<Fila> filasZonas = new ArrayList<>();
-        zonas.forEach(zona -> filasZonas.add(fila(celdas(t(zona, "nombre"), t(zona, "horaInicio"),
-                t(zona, "horaFin")))));
+        List<Opcion> opcionesZonas = new ArrayList<>();
+        zonas.forEach(zona -> {
+            filasZonas.add(fila(celdas(t(zona, "nombre"), t(zona, "horaInicio"), t(zona, "horaFin")),
+                    accion("/administracion/reservas/zonas/eliminar", "Eliminar", "id", t(zona, "id"))));
+            opcionesZonas.add(new Opcion(t(zona, "id"), t(zona, "nombre")));
+        });
         List<Fila> filasReservas = new ArrayList<>();
         for (JsonNode reserva : reservas) {
             boolean confirmada = "CONFIRMADA".equals(t(reserva, "estado"));
@@ -173,8 +239,11 @@ public class ControladorAdministracion extends ControladorBase {
                 List.of(post("Crear zona común", "/administracion/reservas/zonas", "Crear zona",
                         texto("nombre", "Nombre de la zona"),
                         hora("horaInicio", "Abre", "08:00"),
-                        hora("horaFin", "Cierra", "22:00"))),
-                List.of(tabla("Zonas comunes", "Todavía no hay zonas.", columnas("Zona", "Abre", "Cierra"), filasZonas),
+                        hora("horaFin", "Cierra", "22:00")),
+                        post("Corregir una zona común", "/administracion/reservas/zonas/editar", "Guardar zona",
+                                seleccion("id", "Zona", opcionesZonas), texto("nombre", "Nombre nuevo"),
+                                hora("horaInicio", "Abre", "08:00"), hora("horaFin", "Cierra", "22:00"))),
+                List.of(tabla("Zonas comunes (el horario no se cambia ni la zona se elimina si tiene reservas confirmadas)", "Todavía no hay zonas.", columnas("Zona", "Abre", "Cierra"), filasZonas),
                         tabla("Reservas", "Todavía no hay reservas.",
                                 columnas("Zona", "Apartamento", "Inicio", "Fin", "Estado"), filasReservas)));
     }
@@ -185,6 +254,20 @@ public class ControladorAdministracion extends ControladorBase {
         return hacer(redireccion, "/administracion/reservas", "Zona creada.",
                 () -> api.post("/reservas/zonas",
                         Map.of("nombre", limpio(nombre), "horaInicio", horaInicio, "horaFin", horaFin)));
+    }
+
+    @PostMapping("/administracion/reservas/zonas/editar")
+    public String editarZona(@RequestParam String id, @RequestParam String nombre, @RequestParam String horaInicio,
+            @RequestParam String horaFin, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/reservas", "Zona corregida.",
+                () -> api.post("/reservas/zonas/" + id + "/edicion",
+                        Map.of("nombre", limpio(nombre), "horaInicio", horaInicio, "horaFin", horaFin)));
+    }
+
+    @PostMapping("/administracion/reservas/zonas/eliminar")
+    public String eliminarZona(@RequestParam String id, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/reservas", "Zona eliminada.",
+                () -> api.post("/reservas/zonas/" + id + "/eliminacion", Map.of()));
     }
 
     @PostMapping("/administracion/reservas/cancelar")
@@ -265,16 +348,24 @@ public class ControladorAdministracion extends ControladorBase {
     public String comunicados(Model modelo) {
         Carga carga = carga();
         List<Fila> filas = new ArrayList<>();
+        List<Opcion> opcionesComunicados = new ArrayList<>();
         for (JsonNode comunicado : carga.lista("/pqr/comunicados")) {
-            filas.add(fila(celdas(t(comunicado, "titulo"), t(comunicado, "texto"), t(comunicado, "vigenteHasta"))));
+            filas.add(fila(celdas(t(comunicado, "titulo"), t(comunicado, "texto"), t(comunicado, "publicadoPor"),
+                    fechaHora(t(comunicado, "publicado")), t(comunicado, "vigenteHasta")),
+                    accion("/administracion/comunicados/eliminar", "Eliminar", "id", t(comunicado, "id"))));
+            opcionesComunicados.add(new Opcion(t(comunicado, "id"), t(comunicado, "titulo")));
         }
         return mostrar(modelo, ROL, "/administracion/comunicados", "Comunicados",
                 "Los comunicados vigentes los ven propietarios y residentes; los vencidos ya no aparecen.", carga,
                 List.of(post("Publicar un comunicado", "/administracion/comunicados", "Publicar",
                         texto("titulo", "Título"), area("texto", "Texto"),
-                        fecha("vigenteHasta", "Vigente hasta", java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota")).plusDays(7).toString()))),
+                        fecha("vigenteHasta", "Vigente hasta", java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota")).plusDays(7).toString())),
+                        post("Corregir un comunicado", "/administracion/comunicados/editar", "Guardar cambios",
+                                seleccion("id", "Comunicado", opcionesComunicados), texto("titulo", "Título nuevo"),
+                                area("texto", "Texto nuevo"),
+                                fecha("vigenteHasta", "Vigente hasta", java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota")).plusDays(7).toString()))),
                 List.of(tabla("Comunicados vigentes", "No hay comunicados vigentes.",
-                        columnas("Título", "Texto", "Vigente hasta"), filas)));
+                        columnas("Título", "Texto", "Publicado por", "Publicado", "Vigente hasta"), filas)));
     }
 
     @PostMapping("/administracion/comunicados")
@@ -283,6 +374,20 @@ public class ControladorAdministracion extends ControladorBase {
         return hacer(redireccion, "/administracion/comunicados", "Comunicado publicado.",
                 () -> api.post("/pqr/comunicados",
                         Map.of("titulo", limpio(titulo), "texto", limpio(texto), "vigenteHasta", vigenteHasta)));
+    }
+
+    @PostMapping("/administracion/comunicados/editar")
+    public String editarComunicado(@RequestParam String id, @RequestParam String titulo, @RequestParam String texto,
+            @RequestParam String vigenteHasta, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/comunicados", "Comunicado corregido.",
+                () -> api.post("/pqr/comunicados/" + id + "/edicion",
+                        Map.of("titulo", limpio(titulo), "texto", limpio(texto), "vigenteHasta", vigenteHasta)));
+    }
+
+    @PostMapping("/administracion/comunicados/eliminar")
+    public String eliminarComunicado(@RequestParam String id, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/comunicados", "Comunicado eliminado.",
+                () -> api.post("/pqr/comunicados/" + id + "/eliminacion", Map.of()));
     }
 
     // ================= Mantenimiento (HU-27 y HU-28) =================
@@ -301,20 +406,22 @@ public class ControladorAdministracion extends ControladorBase {
         for (JsonNode orden : ordenes) {
             long costo = Math.round(d(orden, "costoEstimado"));
             boolean solicitada = "SOLICITADA".equals(t(orden, "estado"));
+            boolean cancelable = solicitada || "APROBADA".equals(t(orden, "estado"));
+            Accion cancelar = accion("/administracion/mantenimiento/cancelar", "Cancelar", "id", t(orden, "id"));
             String detalle = costo > TOPE_DE_APROBACION ? "Requiere al Consejo" : "";
             filas.add(fila(celdas(t(orden, "descripcion"), t(orden, "zona"), pesos(costo), t(orden, "estado"),
                     t(orden, "proveedorId"), t(orden, "aprobadaPor"), materiales(orden), detalle),
                     solicitada && costo <= TOPE_DE_APROBACION
                             ? new Accion[] {accion("/administracion/mantenimiento/aprobar",
-                                    "Aprobar", "id", t(orden, "id"))}
-                            : new Accion[0]));
+                                    "Aprobar", "id", t(orden, "id")), cancelar}
+                            : cancelable ? new Accion[] {cancelar} : new Accion[0]));
         }
         return mostrar(modelo, ROL, "/administracion/mantenimiento", "Mantenimiento",
                 "El administrador aprueba las órdenes hasta $2.000.000; las que superan el tope las aprueba el Consejo.",
                 carga,
                 List.of(post("Crear orden de mantenimiento", "/administracion/mantenimiento/ordenes", "Crear orden",
                         texto("descripcion", "Descripción"), texto("zona", "Zona"),
-                        numero("costoEstimado", "Costo estimado ($)"),
+                        dinero("costoEstimado", "Costo estimado ($)"),
                         seleccion("proveedorId", "Proveedor (opcional)", proveedores))),
                 List.of(tabla("Órdenes", "Todavía no hay órdenes.",
                         columnas("Descripción", "Zona", "Costo estimado", "Estado", "Proveedor", "Aprobada por", "Materiales", "Nota"),
@@ -335,6 +442,12 @@ public class ControladorAdministracion extends ControladorBase {
             }
             api.post("/mantenimiento/ordenes", cuerpo);
         });
+    }
+
+    @PostMapping("/administracion/mantenimiento/cancelar")
+    public String cancelarOrden(@RequestParam String id, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/administracion/mantenimiento", "Orden cancelada.",
+                () -> api.post("/mantenimiento/ordenes/" + id + "/cancelacion", Map.of()));
     }
 
     @PostMapping("/administracion/mantenimiento/aprobar")

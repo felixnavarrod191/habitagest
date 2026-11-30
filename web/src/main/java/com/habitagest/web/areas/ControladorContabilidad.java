@@ -38,7 +38,7 @@ public class ControladorContabilidad extends ControladorBase {
         return mostrar(modelo, ROL, "/contabilidad/cuotas", "Cuotas y mora",
                 "Presupuesto del mes, cuotas por coeficiente y mora del 2 % mensual.", carga,
                 List.of(post("Guardar el presupuesto del mes", "/contabilidad/presupuestos", "Guardar",
-                                mes("mes", "Mes"), numero("valor", "Valor del presupuesto ($)")),
+                                mes("mes", "Mes"), dinero("valor", "Valor del presupuesto ($)")),
                         post("Generar las cuotas del mes", "/contabilidad/cuotas", "Generar cuotas",
                                 mes("mes", "Mes")),
                         post("Aplicar la mora a las cuotas vencidas", "/contabilidad/mora", "Aplicar mora")),
@@ -70,8 +70,7 @@ public class ControladorContabilidad extends ControladorBase {
 
     @PostMapping("/contabilidad/mora")
     public String mora(RedirectAttributes redireccion) {
-        return hacer(redireccion, "/contabilidad/cuotas", "Mora aplicada a las cuotas vencidas.",
-                () -> api.post("/finanzas/mora/aplicaciones", Map.of()));
+        return aplicarMora(redireccion, "/contabilidad/cuotas");
     }
 
     @GetMapping("/contabilidad/pagos")
@@ -89,7 +88,7 @@ public class ControladorContabilidad extends ControladorBase {
         return mostrar(modelo, ROL, "/contabilidad/pagos", "Pagos",
                 "Registra el pago total o parcial de una cuota; el saldo y el estado se actualizan solos.", carga,
                 List.of(post("Registrar un pago", "/contabilidad/pagos", "Registrar pago",
-                        seleccion("cuotaId", "Cuota", pendientes), numero("valor", "Valor pagado ($)"))),
+                        seleccion("cuotaId", "Cuota", pendientes), dinero("valor", "Valor pagado ($)"))),
                 List.of(PantallasFinanzas.cuotasPorPagar("/contabilidad/pagos", cuotas, apartamentos)));
     }
 
