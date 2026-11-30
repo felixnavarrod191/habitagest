@@ -4,6 +4,7 @@ import static com.habitagest.web.pantallas.Pantallas.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.habitagest.web.api.ClienteApi;
+import com.habitagest.web.pantallas.Accion;
 import com.habitagest.web.pantallas.Carga;
 import com.habitagest.web.pantallas.ControladorBase;
 import com.habitagest.web.pantallas.Fila;
@@ -39,6 +40,18 @@ public class ControladorMantenimientoWeb extends ControladorBase {
                 materiales(orden), t(orden, "estado"), t(orden, "proveedorId"), t(orden, "aprobadaPor")));
     }
 
+    /** El encargado cancela las órdenes que ya no se harán: solo las Solicitadas o Aprobadas. */
+    static Fila filaOrdenCancelable(JsonNode orden) {
+        String estado = t(orden, "estado");
+        String costoFinal = orden.hasNonNull("costoFinal") ? pesos(d(orden, "costoFinal")) : "";
+        List<String> celdas = celdas(t(orden, "descripcion"), t(orden, "zona"), pesos(d(orden, "costoEstimado")), costoFinal,
+                materiales(orden), estado, t(orden, "proveedorId"), t(orden, "aprobadaPor"));
+        boolean cancelable = "SOLICITADA".equals(estado) || "APROBADA".equals(estado);
+        return cancelable
+                ? fila(celdas, new Accion[] {accion("/mantenimiento/ordenes/cancelar", "Cancelar", "id", t(orden, "id"))})
+                : fila(celdas);
+    }
+
     static final List<String> COLUMNAS = columnas("Descripción", "Zona", "Costo estimado", "Costo final", "Materiales", "Estado",
             "Proveedor", "Aprobada por");
 
@@ -49,7 +62,7 @@ public class ControladorMantenimientoWeb extends ControladorBase {
         List<Opcion> aprobadas = new ArrayList<>();
         List<Fila> filas = new ArrayList<>();
         for (JsonNode orden : ordenes) {
-            filas.add(filaOrden(orden));
+            filas.add(filaOrdenCancelable(orden));
             if ("APROBADA".equals(t(orden, "estado"))) {
                 aprobadas.add(new Opcion(t(orden, "id"), t(orden, "descripcion") + " · " + t(orden, "zona")));
             }
@@ -65,13 +78,13 @@ public class ControladorMantenimientoWeb extends ControladorBase {
                 "Crea órdenes de mantenimiento y ejecuta las aprobadas con sus materiales: quedan completadas con su costo final.", carga,
                 List.of(post("Crear orden de mantenimiento", "/mantenimiento/ordenes/crear", "Crear orden",
                                 texto("descripcion", "Descripción"), texto("zona", "Zona"),
-                                numero("costoEstimado", "Costo estimado ($)"),
+                                dinero("costoEstimado", "Costo estimado ($)"),
                                 seleccion("proveedorId", "Proveedor (opcional)", proveedores)),
                         post("Ejecutar una orden aprobada", "/mantenimiento/ordenes/ejecucion", "Ejecutar y completar",
                         seleccion("id", "Orden aprobada", aprobadas),
-                        texto("descripcion1", "Material 1"), numero("valor1", "Valor del material 1 ($)"),
-                        texto("descripcion2", "Material 2 (opcional)"), numero("valor2", "Valor del material 2 ($, opcional)"),
-                        texto("descripcion3", "Material 3 (opcional)"), numero("valor3", "Valor del material 3 ($, opcional)"))),
+                        texto("descripcion1", "Material 1"), dinero("valor1", "Valor del material 1 ($)"),
+                        texto("descripcion2", "Material 2 (opcional)"), dinero("valor2", "Valor del material 2 ($, opcional)"),
+                        texto("descripcion3", "Material 3 (opcional)"), dinero("valor3", "Valor del material 3 ($, opcional)"))),
                 List.of(tabla("Órdenes de mantenimiento", "Todavía no hay órdenes.", COLUMNAS, filas)));
     }
 
@@ -89,6 +102,12 @@ public class ControladorMantenimientoWeb extends ControladorBase {
             }
             api.post("/mantenimiento/ordenes", cuerpo);
         });
+    }
+
+    @PostMapping("/mantenimiento/ordenes/cancelar")
+    public String cancelar(@RequestParam String id, RedirectAttributes redireccion) {
+        return hacer(redireccion, "/mantenimiento/ordenes", "Orden cancelada.",
+                () -> api.post("/mantenimiento/ordenes/" + id + "/cancelacion", Map.of()));
     }
 
     @PostMapping("/mantenimiento/ordenes/ejecucion")

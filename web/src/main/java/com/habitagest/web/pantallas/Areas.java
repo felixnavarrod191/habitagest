@@ -17,6 +17,7 @@ public final class Areas {
             case ADMIN_CONJUNTO -> List.of(
                     new Enlace("Unidades", "/administracion/copropiedad", "bi-building", "Torres, apartamentos con su coeficiente y quién vive en cada uno."),
                     new Enlace("Cuotas y cartera", "/administracion/finanzas", "bi-cash-stack", "Presupuesto, cuotas, mora y cartera."),
+                    new Enlace("Estado de cuenta", "/administracion/estado-de-cuenta", "bi-receipt", "Cuotas, pagos, saldo y mora de cada apartamento."),
                     new Enlace("Reservas", "/administracion/reservas", "bi-calendar-check", "Zonas comunes y cancelación de reservas."),
                     new Enlace("PQR", "/administracion/pqr", "bi-chat-left-text", "Gestionar y cerrar las PQR."),
                     new Enlace("Comunicados", "/administracion/comunicados", "bi-megaphone", "Publicar y consultar comunicados."),

@@ -205,6 +205,28 @@ paths:
           $ref: '#/components/responses/E400'
         '403':
           $ref: '#/components/responses/E403'
+  /ordenes/{id}/cancelacion:
+    post:
+      tags:
+      - Órdenes
+      summary: Cancelar una orden Solicitada o Aprobada
+      x-requisitos: ''
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Operación exitosa
+        '400':
+          $ref: '#/components/responses/E400'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
 components:
   responses:
     E400:

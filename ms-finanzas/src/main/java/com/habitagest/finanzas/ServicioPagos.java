@@ -56,7 +56,7 @@ public class ServicioPagos {
     }
 
     /**
-     * REQ-PH-013: suma a cada cuota vencida el interés de 2 % sobre su saldo. Una cuota recibe la mora una sola
+     * REQ-PH-013: suma a cada cuota vencida el interés de 2 % sobre su capital pendiente (sin mora acumulada). Una cuota recibe la mora una sola
      * vez por mes calendario, para que repetir la acción no la duplique.
      */
     public List<CuotaVista> aplicarMora(String mes) {
@@ -69,7 +69,9 @@ public class ServicioPagos {
             boolean delMes = filtro == null || filtro.equals(cuota.getMes());
             if (vencida && delMes && !referencia.equals(cuota.getMoraAplicadaMes())) {
                 BigDecimal saldo = BigDecimal.valueOf(cuota.getSaldo());
-                BigDecimal interes = saldo.multiply(INTERES_DE_MORA).setScale(2, RoundingMode.HALF_UP);
+                // la mora se calcula sobre el capital pendiente de la cuota, sin contar la mora ya acumulada
+                BigDecimal capital = saldo.subtract(BigDecimal.valueOf(cuota.getMora())).max(BigDecimal.ZERO);
+                BigDecimal interes = capital.multiply(INTERES_DE_MORA).setScale(2, RoundingMode.HALF_UP);
                 cuota.setMora(BigDecimal.valueOf(cuota.getMora()).add(interes).doubleValue());
                 cuota.setSaldo(saldo.add(interes).doubleValue());
                 cuota.setMoraAplicadaMes(referencia);

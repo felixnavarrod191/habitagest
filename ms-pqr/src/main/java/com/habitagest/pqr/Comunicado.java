@@ -15,6 +15,7 @@ public class Comunicado {
     private String texto;
     private LocalDate vigenteHasta;
     private LocalDateTime publicado;
+    private String publicadoPor;
 
     public Comunicado() {
     }
@@ -48,5 +49,25 @@ public class Comunicado {
 
     public LocalDateTime getPublicado() {
         return publicado;
+    }
+
+    public String getPublicadoPor() {
+        return publicadoPor;
+    }
+
+    public void setPublicadoPor(String publicadoPor) {
+        this.publicadoPor = publicadoPor;
+    }
+
+    public void setTitulo(String titulo) {
+        this.titulo = titulo;
+    }
+
+    public void setTexto(String texto) {
+        this.texto = texto;
+    }
+
+    public void setVigenteHasta(LocalDate vigenteHasta) {
+        this.vigenteHasta = vigenteHasta;
     }
 }

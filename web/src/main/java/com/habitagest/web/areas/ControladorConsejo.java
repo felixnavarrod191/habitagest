@@ -37,10 +37,12 @@ public class ControladorConsejo extends ControladorBase {
     static Tabla tablaComunicados(List<JsonNode> comunicados) {
         List<Fila> filas = new ArrayList<>();
         for (JsonNode comunicado : comunicados) {
-            filas.add(fila(celdas(t(comunicado, "titulo"), t(comunicado, "texto"), t(comunicado, "vigenteHasta"))));
+            filas.add(fila(celdas(t(comunicado, "titulo"), t(comunicado, "texto"), t(comunicado, "publicadoPor"),
+                    com.habitagest.web.pantallas.Pantallas.fechaHora(t(comunicado, "publicado")),
+                    t(comunicado, "vigenteHasta"))));
         }
         return tabla("Comunicados vigentes", "No hay comunicados vigentes.",
-                columnas("Título", "Texto", "Vigente hasta"), filas);
+                columnas("Título", "Texto", "Publicado por", "Publicado", "Vigente hasta"), filas);
     }
 
     @GetMapping("/consejo/ordenes")

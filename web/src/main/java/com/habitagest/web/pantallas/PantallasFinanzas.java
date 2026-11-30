@@ -60,12 +60,18 @@ public final class PantallasFinanzas {
                 columnas("Apartamento", "Mes", "Valor", "Mora", "Saldo", "Estado"), filas);
     }
 
-    public static Tabla pagos(List<JsonNode> pagos) {
+    public static Tabla pagos(List<JsonNode> pagos, List<JsonNode> cuotas) {
         List<Fila> filas = new ArrayList<>();
         for (JsonNode pago : pagos) {
-            filas.add(fila(celdas(Pantallas.fechaHora(t(pago, "fecha")), pesos(d(pago, "valor")), t(pago, "cuotaId"))));
+            String mes = "—";
+            for (JsonNode cuota : cuotas) {
+                if (t(pago, "cuotaId").equals(t(cuota, "id"))) {
+                    mes = t(cuota, "mes");
+                }
+            }
+            filas.add(fila(celdas(Pantallas.fechaHora(t(pago, "fecha")), pesos(d(pago, "valor")), mes)));
         }
-        return tabla("Pagos registrados", "Todavía no hay pagos.", columnas("Fecha", "Valor", "Cuota"), filas);
+        return tabla("Pagos registrados", "Todavía no hay pagos.", columnas("Fecha", "Valor", "Mes de la cuota"), filas);
     }
 
     static String nombreDe(List<JsonNode> apartamentos, String id) {
@@ -85,6 +91,6 @@ public final class PantallasFinanzas {
         estado.path("pagos").forEach(pagos::add);
         Tabla resumen = tabla("Resumen", "", columnas("Saldo total", "Mora acumulada"),
                 List.of(fila(celdas(pesos(d(estado, "saldo")), pesos(d(estado, "mora"))))));
-        return List.of(resumen, cuotas("Cuotas", cuotas, apartamentos), pagos(pagos));
+        return List.of(resumen, cuotas("Cuotas", cuotas, apartamentos), pagos(pagos, cuotas));
     }
 }

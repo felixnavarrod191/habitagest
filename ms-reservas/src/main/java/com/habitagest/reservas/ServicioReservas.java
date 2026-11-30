@@ -53,6 +53,43 @@ public class ServicioReservas {
         return zonas.save(new Zona(limpio, inicio.toString(), fin.toString()));
     }
 
+    /** Corrige el nombre o el horario de una zona; el horario no se cambia si hay reservas confirmadas en ella. */
+    public Zona editarZona(String zonaId, String nombre, String horaInicio, String horaFin) {
+        Zona zona = zonaOError(zonaId);
+        String limpio = nombre == null ? "" : nombre.trim();
+        if (limpio.isEmpty()) {
+            throw ErrorDeNegocio.solicitudInvalida("El nombre de la zona es obligatorio.");
+        }
+        LocalTime inicio = hora(horaInicio);
+        LocalTime fin = hora(horaFin);
+        if (!fin.isAfter(inicio)) {
+            throw ErrorDeNegocio.solicitudInvalida("La hora de cierre debe ser posterior a la de apertura.");
+        }
+        boolean otraConEseNombre = zonas.findAll().stream()
+                .anyMatch(otra -> !otra.getId().equals(zonaId) && limpio.equalsIgnoreCase(otra.getNombre()));
+        if (otraConEseNombre) {
+            throw ErrorDeNegocio.reglaDeNegocio("Ya existe la zona " + limpio + ".");
+        }
+        boolean cambiaElHorario = !inicio.equals(hora(zona.getHoraInicio())) || !fin.equals(hora(zona.getHoraFin()));
+        if (cambiaElHorario && !reservas.findByZonaIdAndEstado(zonaId, Reserva.CONFIRMADA).isEmpty()) {
+            throw ErrorDeNegocio.reglaDeNegocio(
+                    "La zona tiene reservas confirmadas: cancélalas antes de cambiar su horario.");
+        }
+        zona.setNombre(limpio);
+        zona.setHoraInicio(inicio.toString());
+        zona.setHoraFin(fin.toString());
+        return zonas.save(zona);
+    }
+
+    /** Elimina una zona creada por error; no se puede si tiene reservas confirmadas. */
+    public void eliminarZona(String zonaId) {
+        Zona zona = zonaOError(zonaId);
+        if (!reservas.findByZonaIdAndEstado(zonaId, Reserva.CONFIRMADA).isEmpty()) {
+            throw ErrorDeNegocio.reglaDeNegocio("La zona tiene reservas confirmadas: cancélalas antes de eliminarla.");
+        }
+        zonas.delete(zona);
+    }
+
     public List<Zona> listarZonas() {
         return zonas.findAll();
     }
@@ -84,6 +121,9 @@ public class ServicioReservas {
             String usuario) {
         if (!fin.isAfter(inicio)) {
             throw ErrorDeNegocio.solicitudInvalida("El fin de la reserva debe ser posterior a su inicio.");
+        }
+        if (inicio.isBefore(LocalDateTime.now(reloj))) {
+            throw ErrorDeNegocio.reglaDeNegocio("No se puede reservar en una fecha u hora que ya pasó.");
         }
         Zona zona = zonaOError(zonaId);
         if (!copropiedad.existeApartamento(apartamentoId)) {

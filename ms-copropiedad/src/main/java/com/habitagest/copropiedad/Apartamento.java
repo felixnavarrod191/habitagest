@@ -43,6 +43,18 @@ public class Apartamento {
         return coeficiente;
     }
 
+    public void setTorre(String torre) {
+        this.torre = torre;
+    }
+
+    public void setNumero(String numero) {
+        this.numero = numero;
+    }
+
+    public void setCoeficiente(double coeficiente) {
+        this.coeficiente = coeficiente;
+    }
+
     public String getPropietarioId() {
         return propietarioId;
     }
