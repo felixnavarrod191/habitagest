@@ -31,6 +31,7 @@ public final class Areas {
             case PROPIETARIO -> List.of(
                     new Enlace("Estado de cuenta", "/propietario/estado-de-cuenta", "bi-receipt", "Cuotas, pagos, saldo y mora de tu apartamento."),
                     new Enlace("Reservas", "/propietario/reservas", "bi-calendar-check", "Reservar zonas comunes y ver tus reservas."),
+                    new Enlace("Visitas", "/propietario/visitas", "bi-person-plus", "Autorizar la visita de una persona."),
                     new Enlace("PQR", "/propietario/pqr", "bi-chat-left-text", "Radicar y seguir tus PQR."),
                     new Enlace("Comunicados", "/propietario/comunicados", "bi-megaphone", "Comunicados vigentes."),
                     new Enlace("Paquetes", "/propietario/paquetes", "bi-box-seam", "Paquetes de tu apartamento."));

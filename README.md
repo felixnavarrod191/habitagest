@@ -32,7 +32,7 @@ Sistema web para administrar un conjunto residencial (3 torres y 120 apartamento
 | Administrador del sistema | Crea usuarios, les asigna rol y apartamento, y los activa o desactiva |
 | Administrador del conjunto | Torres, apartamentos, zonas, comunicados, estados de cuenta, PQR y observaciones |
 | Consejo de administración | Resumen financiero y aprobación de órdenes sobre el tope |
-| Propietario | Estado de cuenta, reservas, PQR y comunicados de su apartamento |
+| Propietario | Estado de cuenta, reservas, visitas, PQR y comunicados de su apartamento |
 | Residente | Reservas, PQR, autorización de visitantes y paquetes |
 | Portero | Ingreso y salida de visitantes y entrega de paquetes |
 | Vigilante | Novedades de seguridad |
@@ -69,6 +69,23 @@ Cada módulo tiene su propia base de datos. La web inicia sesión con Spring Sec
 | web | 8080 | web_db |
 | api-gateway | 8090 | — |
 
+## API REST
+
+Los 6 servicios de negocio exponen una API REST en JSON, documentada con OpenAPI (Swagger). El api-gateway las publica bajo `/api/<servicio>/...`, que es la única puerta que usa la web.
+
+| Servicio | Ruta en el gateway | Ejemplos |
+|---|---|---|
+| ms-copropiedad | `/api/copropiedad/**` | `GET /torres`, `POST /apartamentos`, `POST /propietarios` |
+| ms-finanzas | `/api/finanzas/**` | `POST /presupuestos`, `POST /cuotas/generaciones`, `POST /pagos`, `POST /mora/aplicaciones`, `GET /estado-de-cuenta/{apartamentoId}` |
+| ms-reservas | `/api/reservas/**` | `GET /zonas`, `POST /reservas`, `POST /reservas/{id}/cancelaciones` |
+| ms-pqr | `/api/pqr/**` | radicar y avanzar PQR, comunicados |
+| ms-porteria | `/api/porteria/**` | visitantes, paquetes y novedades |
+| ms-mantenimiento | `/api/mantenimiento/**` | órdenes de mantenimiento y materiales |
+
+- **Documentación interactiva:** `http://localhost:<puerto>/swagger-ui.html` en cada servicio.
+- **Contratos:** `specs/001-habitagest/contracts/*.yaml`. Una prueba automática (`ContratoOpenApiTest`) comprueba que cada endpoint del código coincide con su contrato.
+- **Errores:** respuestas JSON con el campo `mensaje` y los códigos 400, 403 o 404 según el caso.
+
 ## Tecnología
 
 Java 17 · Spring Boot 3 · Spring Data MongoDB · Spring Security · Thymeleaf y Bootstrap · OpenAPI/Swagger · Maven · Docker · Render · MongoDB Atlas.
@@ -89,6 +106,7 @@ Primero se escribió la especificación (45 requisitos EARS, 47 criterios de ace
 
 | Rol en Scrum | Persona |
 |---|---|
+| Product Owner (docente) | Julian Barney Jaimes Rincón |
 | Scrum Master y Developer | Felix José Navarro Ortiz |
 | Developer | Angel Daniel Moreno Lazcano |
 | Developer | Estiven Alexander Rodríguez Pérez |
