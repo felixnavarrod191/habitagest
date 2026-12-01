@@ -206,12 +206,12 @@ public class ControladorResidentes extends ControladorBase {
                 () -> api.post("/reservas/reservas/" + reservaId + "/cancelaciones", Map.of("solicitante", "RESIDENTE")));
     }
 
-    // ----- visitas (residente) -----
-    @GetMapping("/residente/visitas")
-    public String visitas(@RequestParam(required = false) String fecha, Model modelo, HttpSession sesion,
-            Principal persona) {
-        Rol rol = Rol.RESIDENTE;
-        String actual = "/residente/visitas";
+    // ----- visitas (propietario y residente) -----
+    @GetMapping("/" + AREAS + "/visitas")
+    public String visitas(@PathVariable String area, @RequestParam(required = false) String fecha, Model modelo,
+            HttpSession sesion, Principal persona) {
+        Rol rol = rolDe(area);
+        String actual = "/" + area + "/visitas";
         Carga carga = carga();
         if (miApartamento(persona, sesion).isEmpty()) {
             return sinApartamento(modelo, rol, actual, "Visitas", carga);
@@ -233,14 +233,15 @@ public class ControladorResidentes extends ControladorBase {
                         columnas("Nombre", "Documento", "Fecha", "Estado"), filas)));
     }
 
-    @PostMapping("/residente/visitas")
-    public String autorizarVisita(@RequestParam String nombre, @RequestParam String documento,
-            @RequestParam String fecha, HttpSession sesion, Principal persona, RedirectAttributes redireccion) {
+    @PostMapping("/" + AREAS + "/visitas")
+    public String autorizarVisita(@PathVariable String area, @RequestParam String nombre,
+            @RequestParam String documento, @RequestParam String fecha, HttpSession sesion, Principal persona,
+            RedirectAttributes redireccion) {
         String apartamento = miApartamento(persona, sesion);
         if (apartamento.isEmpty()) {
-            return rechazarSinApartamento(redireccion, "/residente/visitas");
+            return rechazarSinApartamento(redireccion, "/" + area + "/visitas");
         }
-        return hacer(redireccion, "/residente/visitas", "Visita autorizada.", () -> api.post("/porteria/visitas",
+        return hacer(redireccion, "/" + area + "/visitas", "Visita autorizada.", () -> api.post("/porteria/visitas",
                 Map.of("apartamentoId", apartamento, "nombre", limpio(nombre),
                         "documento", limpio(documento), "fecha", fecha)));
     }
