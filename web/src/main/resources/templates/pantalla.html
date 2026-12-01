@@ -23,26 +23,28 @@
     <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
     <div class="alert alert-warning" th:each="aviso : ${p.avisos()}" th:text="${aviso}"></div>
 
-    <form th:each="f : ${p.formularios()}" th:action="@{${f.accion()}}" th:method="${f.metodo()}" class="panel-hg mb-4">
+    <form th:each="f : ${p.formularios()}" th:action="@{${f.accion()}}" th:method="${f.metodo()}" class="panel-hg mb-4"
+          th:with="recordar=${f.metodo() == 'post' and valores != null and valoresAccion == f.accion()}">
         <h2 class="h6 mb-3" th:text="${f.titulo()}"></h2>
         <div class="row g-3 align-items-end">
-            <th:block th:each="c : ${f.campos()}">
+            <th:block th:each="c : ${f.campos()}"
+                      th:with="v=${recordar and c.tipo() != 'hidden' and c.tipo() != 'password' and valores.get(c.nombre()) != null ? valores.get(c.nombre()) : c.valor()}">
                 <input type="hidden" th:if="${c.tipo() == 'hidden'}" th:name="${c.nombre()}" th:value="${c.valor()}">
                 <div class="col-md-4" th:unless="${c.tipo() == 'hidden'}">
                     <label class="form-label small mb-1" th:text="${c.etiqueta()}"></label>
                     <select class="form-select" th:if="${c.tipo() == 'select'}" th:name="${c.nombre()}"
                             th:required="${!#strings.contains(c.etiqueta(), 'opcional')}">
                         <option th:each="o : ${c.opciones()}" th:value="${o.valor()}" th:text="${o.texto()}"
-                                th:selected="${o.valor() == c.valor()}"></option>
+                                th:selected="${o.valor() == v}"></option>
                     </select>
                     <textarea class="form-control" rows="3" th:if="${c.tipo() == 'textarea'}" th:name="${c.nombre()}"
-                              th:text="${c.valor()}" required></textarea>
+                              th:text="${v}" required></textarea>
                     <input class="form-control" type="text" inputmode="numeric" autocomplete="off"
                            oninput="this.value=this.value.replace(/\D/g,'').replace(/\B(?=(\d{3})+(?!\d))/g,'.')"
-                           th:if="${c.tipo() == 'dinero'}" th:name="${c.nombre()}" th:value="${c.valor()}"
+                           th:if="${c.tipo() == 'dinero'}" th:name="${c.nombre()}" th:value="${v}"
                            th:required="${!#strings.contains(c.etiqueta(), 'opcional')}">
                     <input class="form-control" step="any" onwheel="this.blur()" th:if="${c.tipo() != 'select' and c.tipo() != 'textarea' and c.tipo() != 'dinero'}"
-                           th:type="${c.tipo()}" th:name="${c.nombre()}" th:value="${c.valor()}"
+                           th:type="${c.tipo()}" th:name="${c.nombre()}" th:value="${v}"
                            th:required="${!#strings.contains(c.etiqueta(), 'opcional')}">
                 </div>
             </th:block>

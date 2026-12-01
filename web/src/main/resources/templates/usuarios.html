@@ -7,20 +7,22 @@
     <h1 class="h4 mb-3"><i class="bi bi-people-fill me-2"></i>Usuarios</h1>
     <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
     <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
-    <form th:action="@{/sistema/usuarios}" method="post" class="panel-hg mb-4" id="formulario-crear">
+    <form th:action="@{/sistema/usuarios}" method="post" class="panel-hg mb-4" id="formulario-crear"
+          th:with="rv=${valores != null and valoresAccion == '/sistema/usuarios' ? valores : null}">
         <h2 class="h6 mb-3">Crear usuario</h2>
         <div class="row g-3">
-            <div class="col-md-4"><input class="form-control" name="usuario" placeholder="Usuario" required></div>
+            <div class="col-md-4"><input class="form-control" name="usuario" placeholder="Usuario" th:value="${rv != null ? rv['usuario'] : null}" required></div>
             <div class="col-md-4"><input class="form-control" type="password" name="contrasena" placeholder="Contraseña inicial (mínimo 8)" required></div>
             <div class="col-md-4">
                 <select class="form-select" name="rol" id="rol-nuevo" required>
-                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r.etiqueta()}"></option>
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r.etiqueta()}"
+                            th:selected="${rv != null and rv['rol'] == r.name()}"></option>
                 </select>
             </div>
         </div>
         <div class="row g-3 mt-1">
-            <div class="col-md-6"><input class="form-control" name="nombreCompleto" placeholder="Nombre completo" required></div>
-            <div class="col-md-6"><input class="form-control" name="documento" placeholder="Documento" required></div>
+            <div class="col-md-6"><input class="form-control" name="nombreCompleto" placeholder="Nombre completo" th:value="${rv != null ? rv['nombreCompleto'] : null}" required></div>
+            <div class="col-md-6"><input class="form-control" name="documento" placeholder="Documento" th:value="${rv != null ? rv['documento'] : null}" required></div>
         </div>
         <div class="row g-3 mt-1 vivienda" id="vivienda-nuevo" hidden>
             <div class="col-12"><small class="text-muted">Un propietario o residente también se crea con el apartamento donde vive.</small></div>
@@ -33,7 +35,8 @@
             <div class="col-md-6">
                 <select class="form-select sel-apto" name="apartamentoId" aria-label="Apartamento" disabled>
                     <option value="">Apartamento</option>
-                    <option th:each="u : ${unidades}" th:value="${u.id()}" th:attr="data-torre=${u.torre()}" th:text="'Apto ' + ${u.numero()}" hidden></option>
+                    <option th:each="u : ${unidades}" th:value="${u.id()}" th:attr="data-torre=${u.torre()}" th:text="'Apto ' + ${u.numero()}"
+                            th:selected="${rv != null and rv['apartamentoId'] == u.id()}" hidden></option>
                 </select>
             </div>
         </div>
@@ -49,10 +52,11 @@
                     <td>
                         <span th:if="${u.nombreCompleto != null}" th:text="${u.nombreCompleto} + ' · ' + ${u.documento}"></span>
                         <form th:if="${u.nombreCompleto == null and !(u.rol.name() == 'RESIDENTE' or u.rol.name() == 'PROPIETARIO')}"
-                              th:action="@{/sistema/usuarios/datos}" method="post" class="row g-2">
+                              th:action="@{/sistema/usuarios/datos}" method="post" class="row g-2"
+                              th:with="rv=${valores != null and valoresAccion == '/sistema/usuarios/datos' and valores['usuario'] == u.usuario ? valores : null}">
                             <input type="hidden" name="usuario" th:value="${u.usuario}">
-                            <div class="col-5"><input class="form-control form-control-sm" name="nombreCompleto" placeholder="Nombre completo" required></div>
-                            <div class="col-4"><input class="form-control form-control-sm" name="documento" placeholder="Documento" required></div>
+                            <div class="col-5"><input class="form-control form-control-sm" name="nombreCompleto" placeholder="Nombre completo" th:value="${rv != null ? rv['nombreCompleto'] : null}" required></div>
+                            <div class="col-4"><input class="form-control form-control-sm" name="documento" placeholder="Documento" th:value="${rv != null ? rv['documento'] : null}" required></div>
                             <div class="col-3"><button class="btn btn-outline-secondary btn-sm w-100" type="submit">Guardar</button></div>
                         </form>
                         <span class="text-muted" th:if="${u.nombreCompleto == null and (u.rol.name() == 'RESIDENTE' or u.rol.name() == 'PROPIETARIO')}">—</span>
@@ -60,10 +64,11 @@
                     <td>
                         <span th:if="${u.apartamentoId != null and !u.apartamentoId.isEmpty()}" th:text="${u.apartamentoNombre}"></span>
                         <form th:if="${(u.rol.name() == 'RESIDENTE' or u.rol.name() == 'PROPIETARIO') and (u.apartamentoId == null or u.apartamentoId.isEmpty())}"
-                              th:action="@{/sistema/usuarios/apartamento}" method="post" class="row g-2 vivienda">
+                              th:action="@{/sistema/usuarios/apartamento}" method="post" class="row g-2 vivienda"
+                              th:with="rv=${valores != null and valoresAccion == '/sistema/usuarios/apartamento' and valores['usuario'] == u.usuario ? valores : null}">
                             <input type="hidden" name="usuario" th:value="${u.usuario}">
-                            <div class="col-6"><input class="form-control form-control-sm" name="nombreCompleto" placeholder="Nombre completo" required></div>
-                            <div class="col-6"><input class="form-control form-control-sm" name="documento" placeholder="Documento" required></div>
+                            <div class="col-6"><input class="form-control form-control-sm" name="nombreCompleto" placeholder="Nombre completo" th:value="${rv != null ? rv['nombreCompleto'] : null}" required></div>
+                            <div class="col-6"><input class="form-control form-control-sm" name="documento" placeholder="Documento" th:value="${rv != null ? rv['documento'] : null}" required></div>
                             <div class="col-5">
                                 <select class="form-select form-select-sm sel-torre" aria-label="Torre" required>
                                     <option value="">Torre</option>
@@ -73,7 +78,8 @@
                             <div class="col-4">
                                 <select class="form-select form-select-sm sel-apto" name="apartamentoId" aria-label="Apartamento" required>
                                     <option value="">Apartamento</option>
-                                    <option th:each="un : ${unidades}" th:value="${un.id()}" th:attr="data-torre=${un.torre()}" th:text="'Apto ' + ${un.numero()}" hidden></option>
+                                    <option th:each="un : ${unidades}" th:value="${un.id()}" th:attr="data-torre=${un.torre()}" th:text="'Apto ' + ${un.numero()}"
+                                        th:selected="${rv != null and rv['apartamentoId'] == un.id()}" hidden></option>
                                 </select>
                             </div>
                             <div class="col-3"><button class="btn btn-outline-secondary btn-sm w-100" type="submit">Asignar</button></div>
@@ -160,13 +166,22 @@
         var torre = bloque.querySelector('.sel-torre');
         var apto = bloque.querySelector('.sel-apto');
         if (!torre || !apto) { return; }
-        torre.addEventListener('change', function () {
-            apto.value = '';
+        function filtrar() {
             apto.querySelectorAll('option[data-torre]').forEach(function (o) {
                 o.hidden = o.getAttribute('data-torre') !== torre.value;
                 o.disabled = o.hidden;
             });
+        }
+        torre.addEventListener('change', function () {
+            apto.value = '';
+            filtrar();
         });
+        // Si la pantalla vuelve con un error, se recuperan la torre y el apartamento que estaban elegidos.
+        if (apto.value) {
+            var elegido = apto.options[apto.selectedIndex];
+            torre.value = elegido.getAttribute('data-torre');
+            filtrar();
+        }
     });
     // Solo el propietario y el residente llevan además torre y apartamento; los demás roles no los muestran.
     (function () {
